@@ -22,7 +22,7 @@ expected = {
     runtime / "position_manager.py":
         "09891bc9327316bd84dd969dd9b37b8e9184bcf2074984058f52bd6eeb66c7d3",
     runtime / "sl_validation.py":
-        "2c1f72583e148f1735e77f3df4a858277ca595e5240fb0bf4996c672622a8103"
+        "a7a4aaa965b1757e4125cb7f8e7f486a400e7f62088319d3dcc84a8c4aa74449"
 }
 
 for path, digest in expected.items():
