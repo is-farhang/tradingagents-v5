@@ -97,6 +97,38 @@ class SLTests(unittest.TestCase):
     def test_bad_quotes(self):
         m=market();m["bid"]=105
         self.assertFalse(sl_validation.validate_sl({"type":0,"sl":90},m,sl())[0])
+    def test_malformed_input(self):
+        for pos,quote,proposal in ((None,market(),sl()), ({},market(),sl()),
+                                  ({"type":0,"sl":90},None,sl()),
+                                  ({"type":0,"sl":90},market(),None),
+                                  ({"type":0,"sl":90},market(),{})):
+            with self.subTest(pos=pos,quote=quote,proposal=proposal):
+                self.assertFalse(sl_validation.validate_sl(pos,quote,proposal)[0])
+    def test_invalid_stop_distance(self):
+        for value in (-1, math.nan, math.inf, -math.inf, None, True, "bad"):
+            m=market();m["stops_level"]=value
+            with self.subTest(value=value):
+                self.assertFalse(sl_validation.validate_sl({"type":0,"sl":90},m,sl())[0])
+    def test_missing_stop_distance(self):
+        m=market();del m["stops_level"]
+        self.assertFalse(sl_validation.validate_sl({"type":0,"sl":90},m,sl())[0])
+    def test_invalid_proposed_stop(self):
+        for value in (None, "", True, False, math.nan, -1, 0):
+            with self.subTest(value=value):
+                self.assertFalse(sl_validation.validate_sl({"type":0,"sl":90},market(),sl(price=value))[0])
+    def test_invalid_existing_stop(self):
+        for value in (None, True, "bad", -1, math.nan):
+            with self.subTest(value=value):
+                self.assertFalse(sl_validation.validate_sl({"type":0,"sl":value},market(),sl())[0])
+    def test_boolean_side(self):
+        for value in (True, False):
+            self.assertFalse(sl_validation.validate_sl({"type":value,"sl":90},market(),sl())[0])
+    def test_overflowing_gap(self):
+        m=market();m["point"]=1e308;m["stops_level"]=1e308
+        self.assertFalse(sl_validation.validate_sl({"type":0,"sl":90},m,sl())[0])
+    def test_zero_distance_valid(self):
+        m=market();m["stops_level"]=0
+        self.assertTrue(sl_validation.validate_sl({"type":0,"sl":90},m,sl())[0])
     def test_native_extract(self):
         d=native_sl_bridge.extract_native_stop({"trader_investment_plan":"**Stop Loss**: $1,250.50","final_rating":"BUY"})
         self.assertEqual(d["proposed_sl"],1250.5);self.assertFalse(d["execution_enabled"])
@@ -131,7 +163,7 @@ class RecoveryTests(unittest.TestCase):
     def test_position_manager_integrity(self):
         self.assertEqual(hashlib.sha256((ROOT/"v5/native_runtime/position_manager.py").read_bytes()).hexdigest(),"09891bc9327316bd84dd969dd9b37b8e9184bcf2074984058f52bd6eeb66c7d3")
     def test_sl_integrity(self):
-        self.assertEqual(hashlib.sha256((ROOT/"v5/native_runtime/sl_validation.py").read_bytes()).hexdigest(),"2c1f72583e148f1735e77f3df4a858277ca595e5240fb0bf4996c672622a8103")
+        self.assertEqual(hashlib.sha256((ROOT/"v5/native_runtime/sl_validation.py").read_bytes()).hexdigest(),"a7a4aaa965b1757e4125cb7f8e7f486a400e7f62088319d3dcc84a8c4aa74449")
     def test_final_symbols(self):
         self.assertEqual(set(symbols_upgrade.SYMBOLS),{"XAUUSD","EURUSD","GBPUSD","Wall Street 30","XAGUSD","USDJPY","GBPJPY","EURJPY","AUDUSD","USDCAD","NVDA","TSLA","AAPL"})
     def test_worker_same_symbols(self):
